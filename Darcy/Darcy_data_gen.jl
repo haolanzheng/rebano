@@ -16,9 +16,9 @@ end
 
 
 porder = 1
-ne = 100
-N_data = 1000
-N_θ = 16
+ne = 200
+N_data = 2000
+N_θ = 8
 seed = 0
 Random.seed!(seed)
 
