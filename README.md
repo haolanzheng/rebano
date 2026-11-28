@@ -25,29 +25,83 @@ We propose a novel label-free operator learning algorithm, the Reduced Basis Neu
 - **Offline-online decomposition.** ReBaNO requires no labels based on input-output paired solution data for training. It trains full PINNs offline and optimizes coefficients online, enabling physics-informed inference through a minimal network structure.
 - **Generalization and discretization invariance.** Numerical results demonstrate reduced generalization gaps in ID and OOD tests and nearly constant errors across the tested input resolutions. Continuous neural basis functions and residual-based coefficient determination allow evaluation on new grids without retraining the basis functions.
 
+## Problem Setup
+
+Consider a family of PDEs with input function $f\in\mathcal{F}$:
+
+$$
+\begin{aligned}
+\partial_t u+\mathcal{N}_f u &= g &&\text{in }\Omega\times[0,T],\\
+\mathcal{B}u &= h &&\text{on }\partial\Omega\times[0,T],\\
+u(\mathbf{x},0) &= u_0(\mathbf{x}) &&\text{in }\Omega.
+\end{aligned}
+$$
+
+The goal is to approximate the solution operator $\Psi:\mathcal{F}\to\mathcal{U}$, $f\mapsto u$. Here $\mathcal{N}_f$ is a linear or nonlinear differential operator and $\mathcal{B}$ encodes the boundary condition. The formulation also extends to variations in $g$ and $h$.
+
+For a single input, the strong-form physics-informed loss is
+
+$$
+\begin{aligned}
+\mathcal{L}_p(v;f)
+&=\|\partial_t v+\mathcal{N}_f v-g\|_{L^2(\Omega\times[0,T])}^2\\
+&\quad+\|\mathcal{B}v-h\|_{L^2(\partial\Omega\times[0,T])}^2
++\|v(\cdot,0)-u_0\|_{L^2(\Omega)}^2.
+\end{aligned}
+$$
+
 ## Algorithm Overview
 
-ReBaNO adopts a nonlinear physics-based coefficient map followed by a linear synthesis map. For an input function $f$, the approximation takes the form
+ReBaNO adopts a nonlinear physics-based coefficient map followed by a linear synthesis map:
 
 $$
-\Psi_N(f)(\mathbf{x},t)=\sum_{i=1}^{N} c_i(f)\,u_i^{\mathrm{PINN}}(\mathbf{x},t),
+\Psi_N=\mathcal{S}_N\circ\mathcal{C}_N,
+\qquad
+\mathcal{S}_N(\mathbf{c})(\mathbf{x},t)
+=\sum_{i=1}^{N}c_i u_i^{\mathrm{PINN}}(\mathbf{x},t).
 $$
 
-where the full-order PINN solutions serve as customized activation functions and the coefficients are the trainable weights of a single-layer network.
+### Offline: Greedy Knowledge Distillation
 
-### Offline: Knowledge Distillation via Customized Activations
+Following **Algorithm 1 in the manuscript**, let $F\subset\mathcal{F}$ be the discrete training input set and $\Psi_h$ the full-order PINN solver.
 
-1. Randomly select an input from the training set and train a full-order PINN to obtain the first basis function.
-2. For each input in the training set, optimize the coefficients of the current reduced operator and record the terminal physics-informed loss as an error indicator.
-3. Select the input with the largest error indicator, train a full-order PINN for this input, and add its solution as a new basis function. Repeat until the stopping criterion is met. In the reported experiments, the process stops at a prescribed basis size.
+**Initialize.** Randomly select $f_1\in F$ and compute $u_1^{\mathrm{PINN}}=\Psi_h(f_1)$.
 
-This procedure constructs the reduced space adaptively, with the outer network distilling knowledge from the full-order PINNs. No external input-output paired solution data are required for supervision.
+**For $n=2,\ldots,N$**, evaluate the current reduced operator on the training inputs and select the input with the largest error indicator:
+
+$$
+\begin{aligned}
+\Delta_{n-1}(f)
+&\coloneqq\min_{\mathbf{c}\in\mathbb{R}^{n-1}}
+\mathcal{L}_p\!\left(\sum_{i=1}^{n-1}c_i u_i^{\mathrm{PINN}};f\right),\\
+f_n&\in\operatorname*{arg\,max}_{f\in F}\Delta_{n-1}(f).
+\end{aligned}
+$$
+
+The indicator is evaluated as the terminal loss of the reduced solve. Train a full-order PINN for the selected input and enlarge the reduced space:
+
+$$
+u_n^{\mathrm{PINN}}=\Psi_h(f_n),
+\qquad
+\mathcal{U}_n=\operatorname{span}\{u_1^{\mathrm{PINN}},\ldots,u_n^{\mathrm{PINN}}\}.
+$$
+
+Precompute quantities needed for loss evaluation as each basis function is added. The reported experiments stop at a prescribed basis size $N$.
 
 ### Online: Physics-Driven Coefficient Optimization
 
-For each new input, keep the PINN basis functions fixed and determine only the coefficients by minimizing the physics-informed loss, including the PDE residual and boundary/initial-condition residuals. The resulting coefficients are combined with the basis functions through the linear synthesis map above.
+For a new input $f$, keep all PINN basis functions fixed and optimize only the coefficients:
 
-Relevant basis derivatives can be computed and stored in advance for loss evaluation. For linear PDEs, coefficient determination reduces to a small least-squares problem; the reported ReBaNO experiments use gradient-based residual minimization for implementation consistency across applications.
+$$
+\begin{aligned}
+\mathbf{c}(f)=\mathcal{C}_N(f)
+&\in\operatorname*{arg\,min}_{\mathbf{c}\in\mathbb{R}^{N}}
+\mathcal{L}_p\bigl(\mathcal{S}_N(\mathbf{c});f\bigr),\\
+\Psi_N(f)(\mathbf{x},t)&=\sum_{i=1}^{N}c_i(f)u_i^{\mathrm{PINN}}(\mathbf{x},t).
+\end{aligned}
+$$
+
+For linear PDEs, this reduces to a small least-squares problem. The reported ReBaNO experiments use gradient-based residual minimization for implementation consistency across applications.
 
 ## Experiments
 
