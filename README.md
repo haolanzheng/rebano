@@ -2,13 +2,13 @@
 
 ### Haolan Zheng<sup>1</sup>, Yanlai Chen<sup>1</sup>, Jiequn Han<sup>2</sup>, Yue Yu<sup>3</sup>
 
-<sup>1</sup> Department of Mathematics, University of Massachusetts Dartmouth, North Dartmouth, MA  
-<sup>2</sup> Flatiron Institute, New York, NY  
+<sup>1</sup> Department of Mathematics, University of Massachusetts Dartmouth, North Dartmouth, MA<br>
+<sup>2</sup> Flatiron Institute, New York, NY<br>
 <sup>3</sup> Department of Mathematics, Lehigh University, Bethlehem, PA
 
 **Paper:** [arXiv:2509.09611](https://arxiv.org/abs/2509.09611)
 
-ReBaNO is a label-free, reduced basis-driven neural operator for PDEs. It combines an adaptively constructed basis of full-order PINN solutions with a nonlinear physics-based coefficient map and a linear synthesis map.
+ReBaNO is a label-free and self-supervised operator learning algorithm that combines a reduced basis approach with physics-informed neural networks to mitigate generalization gaps and achieve discretization invariance. It adaptively constructs a reduced space from representative full-order PINN solutions offline and determines the coefficients for each new input by minimizing a physics-informed loss online.
 
 <p align="center">
 <img src="figs/rebano_arch.png" alt="ReBaNO architecture: nonlinear physics-based coefficient map and linear synthesis map" width="90%"/><br>
@@ -21,15 +21,15 @@ We propose a novel label-free operator learning algorithm, the Reduced Basis Neu
 
 ## Key Features
 
-- **Physics-based generalization.** For each new input, ReBaNO determines the reduced coefficients by minimizing the governing-equation residual. The benchmarks evaluate both absolute errors and test-to-training error ratios on in-distribution (ID) and out-of-distribution (OOD) inputs.
-- **Discretization invariance.** Continuous neural basis functions and residual-based coefficient determination allow evaluation on new input grids without retraining the basis. In the Poisson resolution study, ReBaNO maintains nearly constant errors from 32 to 1024 input points.
-- **Label-free, adaptive basis construction.** No external paired solution labels are needed for training. A residual-driven greedy algorithm selects representative inputs and trains full-order PINNs offline; only the reduced coefficients are optimized online. The experiments use 8, 48, and 20 basis functions for Poisson, Darcy flow, and Navier–Stokes, respectively.
+- **Reduced basis approach.** ReBaNO adaptively constructs a low-dimensional surrogate space from full-order PINN solutions. Its adaptive architecture and knowledge distillation enable automatic learning of the latent low-dimensional structure of the to-be-learned map.
+- **Offline-online decomposition.** ReBaNO requires no labels based on input-output paired solution data for training. It trains full PINNs offline and optimizes coefficients online, enabling physics-informed inference through a minimal network structure.
+- **Generalization and discretization invariance.** Numerical results demonstrate reduced generalization gaps in ID and OOD tests and nearly constant errors across the tested input resolutions. Continuous neural basis functions and residual-based coefficient determination allow evaluation on new grids without retraining the basis functions.
 
 ## Experiments
 
-We study 1D Poisson, 2D Darcy flow, and 2D Navier–Stokes equations, comparing ReBaNO with PCA-Net, DeepONet, FNO, and CNO. The revised manuscript also includes PINO for Poisson and **LS-Net for Poisson and Darcy flow**. LS-Net uses the same training inputs and basis sizes as ReBaNO, with comparable total network parameter counts.
+We compare ReBaNO with PCA-Net, DeepONet, FNO, and CNO on three benchmark problems: 1D Poisson, 2D Darcy flow, and 2D Navier–Stokes. We also contrast ReBaNO with PINO in the Poisson example, and with LS-Net in the Poisson and Darcy examples. Both in-distribution (ID) and out-of-distribution (OOD) tests are performed. LS-Net uses the same training inputs and basis sizes as ReBaNO, with comparable total network parameter counts.
 
-ReBaNO greedily adds basis functions for inputs with the largest residual indicators; LS-Net jointly trains a fixed number of basis functions by minimizing the average residual loss. ReBaNO has lower mean and maximum ID/OOD errors than LS-Net in both linear benchmarks. LS-Net has a smaller OOD-to-training error ratio for Poisson, while their ratios are similar for Darcy (1.091 for LS-Net and 1.085 for ReBaNO). LS-Net has shorter inference times in both problems. ReBaNO also applies to nonlinear PDEs, as demonstrated by Navier–Stokes.
+ReBaNO adds basis functions for inputs with the largest residual indicators, while LS-Net jointly trains a fixed number of basis functions by minimizing the average residual loss over the training inputs.
 
 <p align="center">
 <img src="figs/rebano_benchmarks.png" alt="Accuracy and generalization benchmarks for Poisson, Darcy flow, and Navier–Stokes, including LS-Net on the two linear problems" width="100%"/><br>
@@ -38,7 +38,7 @@ ReBaNO greedily adds basis functions for inputs with the largest residual indica
 
 ### Discretization Invariance
 
-Both ReBaNO and LS-Net maintain nearly constant errors across the tested Poisson input resolutions, with ReBaNO consistently more accurate. Both use continuous neural basis functions and determine coefficients from residuals on the new grid without retraining the basis. FNO and CNO show larger errors below the training resolution. All four models are trained at 128 input points; predictions are compared on a fixed output grid.
+We compare the mean relative L<sup>2</sup> test errors of FNO, CNO, LS-Net, and ReBaNO at input resolutions from 32 to 1024. All models are trained at 128, and the test inputs follow the training distribution. Both ReBaNO and LS-Net maintain nearly constant errors across the tested resolutions, with ReBaNO consistently more accurate. Their discretization invariance relies on the same mechanism: continuous neural basis functions and residual-based coefficient determination on the new grid, without retraining the basis functions.
 
 <p align="center">
 <img src="figs/discretization_invar_test.png" alt="Poisson discretization test comparing FNO, CNO, LS-Net, and ReBaNO" width="65%"/><br>
@@ -47,7 +47,9 @@ Both ReBaNO and LS-Net maintain nearly constant errors across the tested Poisson
 
 ### Out-of-Distribution Generalization
 
-The OOD inputs have smaller correlation lengths than the training inputs. ReBaNO achieves test-to-training error ratios close to one for ID tests and reduces OOD generalization gaps, particularly for Darcy flow and Navier–Stokes. A smaller ratio does not necessarily imply a smaller absolute error: CNO is most accurate for Darcy flow, while FNO is most accurate for Navier–Stokes in these benchmarks.
+The OOD datasets are generated from a similar measure from which the training data are sampled but with smaller correlation lengths. We use relative L<sup>2</sup> errors to measure prediction accuracy and the ratio of mean test error to mean training error to measure generalizability.
+
+For Poisson, ReBaNO has the smallest mean ID error and the smallest maximum errors on both test sets. LS-Net has a smaller OOD-to-training error ratio than ReBaNO, but larger mean and maximum errors on both ID and OOD data. For Darcy flow, ReBaNO has larger errors than CNO and FNO, but smaller errors than LS-Net on both test sets. ReBaNO and LS-Net have similar OOD-to-training error ratios of 1.085 and 1.091, respectively, compared with 1.876–3.899 for the data-driven models.
 
 <p align="center">
 <img src="figs/Poisson_box_plot_relative_error.png" alt="Poisson training and OOD error distributions, including LS-Net" width="80%"/><br>
