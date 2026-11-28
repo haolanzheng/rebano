@@ -7,3 +7,14 @@ figs/
 *.png
 # macOS
 .DS_Store
+
+# Keep README assets available to GitHub while ignoring generated figures.
+!/figs/
+/figs/*
+!/figs/rebano_arch.png
+!/figs/rebano_benchmarks.png
+!/figs/discretization_invar_test.png
+!/figs/discretization_invar_test.pdf
+!/figs/Poisson_box_plot_relative_error.png
+!/figs/Darcy_box_plot_relative_error.png
+!/figs/NS_box_plot_relative_error.png

@@ -17,7 +17,7 @@ Nx = 128
 K = 10
 
 batch_size = 16
-epochs = 100
+epochs = 500
 learning_rate = 0.001
 final_learning_rate = 0.0001
 ridge = 1e-6

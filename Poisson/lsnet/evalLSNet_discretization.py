@@ -19,7 +19,7 @@ K = 10
 Nx_test = 128
 resolutions = [32, 50, 64, 100, 128, 200, 256, 400, 512, 800, 1024]
 ridge = 1e-6
-checkpoint_epoch = 100
+checkpoint_epoch = 500
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 prefix = Path(__file__).resolve().parents[1] / "data"
