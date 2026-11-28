@@ -25,6 +25,30 @@ We propose a novel label-free operator learning algorithm, the Reduced Basis Neu
 - **Offline-online decomposition.** ReBaNO requires no labels based on input-output paired solution data for training. It trains full PINNs offline and optimizes coefficients online, enabling physics-informed inference through a minimal network structure.
 - **Generalization and discretization invariance.** Numerical results demonstrate reduced generalization gaps in ID and OOD tests and nearly constant errors across the tested input resolutions. Continuous neural basis functions and residual-based coefficient determination allow evaluation on new grids without retraining the basis functions.
 
+## Algorithm Overview
+
+ReBaNO adopts a nonlinear physics-based coefficient map followed by a linear synthesis map. For an input function $f$, the approximation takes the form
+
+$$
+\Psi_N(f)(\mathbf{x},t)=\sum_{i=1}^{N} c_i(f)\,u_i^{\mathrm{PINN}}(\mathbf{x},t),
+$$
+
+where the full-order PINN solutions serve as customized activation functions and the coefficients are the trainable weights of a single-layer network.
+
+### Offline: Knowledge Distillation via Customized Activations
+
+1. Randomly select an input from the training set and train a full-order PINN to obtain the first basis function.
+2. For each input in the training set, optimize the coefficients of the current reduced operator and record the terminal physics-informed loss as an error indicator.
+3. Select the input with the largest error indicator, train a full-order PINN for this input, and add its solution as a new basis function. Repeat until the stopping criterion is met. In the reported experiments, the process stops at a prescribed basis size.
+
+This procedure constructs the reduced space adaptively, with the outer network distilling knowledge from the full-order PINNs. No external input-output paired solution data are required for supervision.
+
+### Online: Physics-Driven Coefficient Optimization
+
+For each new input, keep the PINN basis functions fixed and determine only the coefficients by minimizing the physics-informed loss, including the PDE residual and boundary/initial-condition residuals. The resulting coefficients are combined with the basis functions through the linear synthesis map above.
+
+Relevant basis derivatives can be computed and stored in advance for loss evaluation. For linear PDEs, coefficient determination reduces to a small least-squares problem; the reported ReBaNO experiments use gradient-based residual minimization for implementation consistency across applications.
+
 ## Experiments
 
 We compare ReBaNO with PCA-Net, DeepONet, FNO, and CNO on three benchmark problems: 1D Poisson, 2D Darcy flow, and 2D Navier–Stokes. We also contrast ReBaNO with PINO in the Poisson example, and with LS-Net in the Poisson and Darcy examples. Both in-distribution (ID) and out-of-distribution (OOD) tests are performed. LS-Net uses the same training inputs and basis sizes as ReBaNO, with comparable total network parameter counts.
