@@ -29,37 +29,37 @@ We propose a novel label-free operator learning algorithm, the Reduced Basis Neu
 
 Consider a family of PDEs with input function $f\in\mathcal{F}$:
 
-$$
-\begin{aligned}
-\partial_t u+\mathcal{N}_f u &= g &&\text{in }\Omega\times[0,T],\\
-\mathcal{B}u &= h &&\text{on }\partial\Omega\times[0,T],\\
-u(\mathbf{x},0) &= u_0(\mathbf{x}) &&\text{in }\Omega.
-\end{aligned}
-$$
+```math
+\begin{array}{rcll}
+\partial_t u+\mathcal{N}_f u & = & g & \text{in }\Omega\times[0,T],\\
+\mathcal{B}u & = & h & \text{on }\partial\Omega\times[0,T],\\
+u(\mathbf{x},0) & = & u_0(\mathbf{x}) & \text{in }\Omega.
+\end{array}
+```
 
 The goal is to approximate the solution operator $\Psi:\mathcal{F}\to\mathcal{U}$, $f\mapsto u$. Here $\mathcal{N}_f$ is a linear or nonlinear differential operator and $\mathcal{B}$ encodes the boundary condition. The formulation also extends to variations in $g$ and $h$.
 
 For a single input, the strong-form physics-informed loss is
 
-$$
+```math
 \begin{aligned}
 \mathcal{L}_p(v;f)
 &=\|\partial_t v+\mathcal{N}_f v-g\|_{L^2(\Omega\times[0,T])}^2\\
 &\quad+\|\mathcal{B}v-h\|_{L^2(\partial\Omega\times[0,T])}^2
 +\|v(\cdot,0)-u_0\|_{L^2(\Omega)}^2.
 \end{aligned}
-$$
+```
 
 ## Algorithm Overview
 
 ReBaNO adopts a nonlinear physics-based coefficient map followed by a linear synthesis map:
 
-$$
+```math
 \Psi_N=\mathcal{S}_N\circ\mathcal{C}_N,
 \qquad
 \mathcal{S}_N(\mathbf{c})(\mathbf{x},t)
 =\sum_{i=1}^{N}c_i u_i^{\mathrm{PINN}}(\mathbf{x},t).
-$$
+```
 
 ### Offline: Greedy Knowledge Distillation
 
@@ -69,22 +69,22 @@ Following **Algorithm 1 in the manuscript**, let $F\subset\mathcal{F}$ be the di
 
 **For $n=2,\ldots,N$**, evaluate the current reduced operator on the training inputs and select the input with the largest error indicator:
 
-$$
+```math
 \begin{aligned}
 \Delta_{n-1}(f)
 &\coloneqq\min_{\mathbf{c}\in\mathbb{R}^{n-1}}
 \mathcal{L}_p\!\left(\sum_{i=1}^{n-1}c_i u_i^{\mathrm{PINN}};f\right),\\
-f_n&\in\operatorname*{arg\,max}_{f\in F}\Delta_{n-1}(f).
+f_n&\in\underset{f\in F}{\mathrm{arg\,max}}\Delta_{n-1}(f).
 \end{aligned}
-$$
+```
 
 The indicator is evaluated as the terminal loss of the reduced solve. Train a full-order PINN for the selected input and enlarge the reduced space:
 
-$$
+```math
 u_n^{\mathrm{PINN}}=\Psi_h(f_n),
 \qquad
-\mathcal{U}_n=\operatorname{span}\{u_1^{\mathrm{PINN}},\ldots,u_n^{\mathrm{PINN}}\}.
-$$
+\mathcal{U}_n=\mathrm{span}\{u_1^{\mathrm{PINN}},\ldots,u_n^{\mathrm{PINN}}\}.
+```
 
 Precompute quantities needed for loss evaluation as each basis function is added. The reported experiments stop at a prescribed basis size $N$.
 
@@ -92,14 +92,14 @@ Precompute quantities needed for loss evaluation as each basis function is added
 
 For a new input $f$, keep all PINN basis functions fixed and optimize only the coefficients:
 
-$$
+```math
 \begin{aligned}
 \mathbf{c}(f)=\mathcal{C}_N(f)
-&\in\operatorname*{arg\,min}_{\mathbf{c}\in\mathbb{R}^{N}}
+&\in\underset{\mathbf{c}\in\mathbb{R}^{N}}{\mathrm{arg\,min}}
 \mathcal{L}_p\bigl(\mathcal{S}_N(\mathbf{c});f\bigr),\\
 \Psi_N(f)(\mathbf{x},t)&=\sum_{i=1}^{N}c_i(f)u_i^{\mathrm{PINN}}(\mathbf{x},t).
 \end{aligned}
-$$
+```
 
 For linear PDEs, this reduces to a small least-squares problem. The reported ReBaNO experiments use gradient-based residual minimization for implementation consistency across applications.
 
